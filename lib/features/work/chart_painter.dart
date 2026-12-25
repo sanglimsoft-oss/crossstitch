@@ -22,17 +22,15 @@ void paintGrid(Canvas canvas, GridCalibration grid, Color color, double scale) {
       (offsetOf(grid.topRight) - offsetOf(grid.topLeft)).distance /
       grid.columns *
       scale;
+  Paint line(bool major) => Paint()
+    ..color = color.withValues(alpha: major ? 0.9 : 0.4)
+    ..strokeWidth = (major ? 1.6 : 0.8) / scale;
+  final thick = line(true), thin = line(false);
   void lines(int count, Offset Function(int) from, Offset Function(int) to) {
     for (var i = 0; i <= count; i++) {
       final major = i % 10 == 0 || i == count;
       if (!major && cellPixels < 8) continue;
-      canvas.drawLine(
-        from(i),
-        to(i),
-        Paint()
-          ..color = color.withValues(alpha: major ? 0.9 : 0.4)
-          ..strokeWidth = (major ? 1.6 : 0.8) / scale,
-      );
+      canvas.drawLine(from(i), to(i), major ? thick : thin);
     }
   }
 

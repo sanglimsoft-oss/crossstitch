@@ -113,6 +113,8 @@ final class DoneGrid {
   DoneGrid flip(Iterable<int> indexes) => _edit(indexes);
 
   DoneGrid _edit(Iterable<int> indexes) {
+    // Nothing to change: keep the instance so that nothing is redrawn.
+    if (indexes.isEmpty) return this;
     final bits = Uint8List.fromList(_bits);
     var done = doneCount;
     // Callers may repeat an index, so count from the bit actually changed.
