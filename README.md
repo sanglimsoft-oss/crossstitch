@@ -4,6 +4,10 @@ Open-source app by SanglimSoft for iOS and Android. 한국어 이름: 십자수 
 
 Open a cross stitch chart you own (PDF or image), line a grid up with it, and mark the stitches you have finished. No account, no network, no ads.
 
+| Charts | Stitching | Threads |
+|---|---|---|
+| <img src="docs/home.png" width="240" alt="Charts with stitching progress"> | <img src="docs/work.png" width="240" alt="Chart with finished stitches marked"> | <img src="docs/threads.png" width="240" alt="Thread list with owned flags"> |
+
 ## Features
 
 - Import a PDF page or an image; very large images are scaled down to 4096 px
