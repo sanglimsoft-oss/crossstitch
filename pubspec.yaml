@@ -16,6 +16,10 @@ dependencies:
   url_launcher: ^6.3.0
   crossstitch_core:
     path: packages/crossstitch_core
+  pdfx: ^2.11.1
+  file_picker: ^13.6.3
+  wakelock_plus: ^1.8.2
+  path_provider: ^2.1.7
 
 dev_dependencies:
   flutter_test:

@@ -16,6 +16,13 @@
 	<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>en</string>
+		<string>ko</string>
+	</array>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Used only to open the chart image you choose. 선택한 도안 이미지를 여는 데만 사용합니다.</string>
 	<key>CFBundleName</key>
 	<string>crossstitch</string>
 	<key>CFBundlePackageType</key>
