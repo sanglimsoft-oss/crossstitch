@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 import 'package:crossstitch_core/crossstitch_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:sanglimsoft_design/sanglimsoft_design.dart';
 
 import '../../core/tr.dart';
 import '../../data/project.dart';
@@ -322,15 +323,6 @@ class _WorkPageState extends ConsumerState<WorkPage> {
         title: Text(project.name),
         actions: [
           IconButton(
-            tooltip: context.t('Threads', '실 목록'),
-            icon: const Icon(Icons.palette_outlined),
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => ThreadsPage(id: widget.id),
-              ),
-            ),
-          ),
-          IconButton(
             tooltip: context.t('Progress and time', '진행·작업 시간'),
             icon: const Icon(Icons.bar_chart),
             onPressed: () async {
@@ -370,152 +362,149 @@ class _WorkPageState extends ConsumerState<WorkPage> {
         ],
       ),
       body: SafeArea(
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  LinearProgressIndicator(value: tally.percent / 100),
-                  const SizedBox(height: 4),
-                  Text(
-                    [
-                      '${tally.percent.toStringAsFixed(1)}% '
-                          '(${tally.done}/${tally.total})',
-                      if (guide != null)
-                        context.t(
-                          'Row ${guide.row + 1}, column ${guide.column + 1}',
-                          '${guide.row + 1}행 ${guide.column + 1}열',
-                        ),
-                    ].join(' · '),
-                    maxLines: 2,
-                    textAlign: TextAlign.center,
+        bottom: false,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            _size = constraints.biggest;
+            if (_view == null) _fit(project);
+            return Listener(
+              onPointerDown: (event) {
+                _pointers++;
+                if (_pointers == 1) {
+                  _downAt = event.localPosition;
+                } else {
+                  // A second finger means zooming, not stitching.
+                  _multiTouch = true;
+                  if (_stroke != null) setState(() => _stroke = null);
+                }
+              },
+              onPointerUp: (_) => _release(),
+              onPointerCancel: (_) => _release(),
+              child: GestureDetector(
+                key: const Key('chart'),
+                behavior: HitTestBehavior.opaque,
+                onTapUp: (d) => _onTap(project, d.localPosition),
+                onScaleStart: (d) => _onScaleStart(project, d),
+                onScaleUpdate: (d) => _onScaleUpdate(project, d),
+                onScaleEnd: (_) => _onScaleEnd(project),
+                child: CustomPaint(
+                  size: Size.infinite,
+                  painter: ChartPainter(
+                    image: _image,
+                    grid: project.calibration,
+                    done: done,
+                    view: _view!,
+                    cache: _cache,
+                    guide: _showGuide ? guide : null,
+                    pin: project.progress.pin,
+                    accent: colors.primary,
                   ),
-                ],
+                ),
               ),
-            ),
-            Expanded(
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  _size = constraints.biggest;
-                  if (_view == null) _fit(project);
-                  return Listener(
-                    onPointerDown: (event) {
-                      _pointers++;
-                      if (_pointers == 1) {
-                        _downAt = event.localPosition;
-                      } else {
-                        // A second finger means zooming, not stitching.
-                        _multiTouch = true;
-                        if (_stroke != null) setState(() => _stroke = null);
-                      }
-                    },
-                    onPointerUp: (_) => _release(),
-                    onPointerCancel: (_) => _release(),
-                    child: GestureDetector(
-                      key: const Key('chart'),
-                      behavior: HitTestBehavior.opaque,
-                      onTapUp: (d) => _onTap(project, d.localPosition),
-                      onScaleStart: (d) => _onScaleStart(project, d),
-                      onScaleUpdate: (d) => _onScaleUpdate(project, d),
-                      onScaleEnd: (_) => _onScaleEnd(project),
-                      child: CustomPaint(
-                        size: Size.infinite,
-                        painter: ChartPainter(
-                          image: _image,
-                          grid: project.calibration,
-                          done: done,
-                          view: _view!,
-                          cache: _cache,
-                          guide: _showGuide ? guide : null,
-                          pin: project.progress.pin,
-                          accent: colors.primary,
-                        ),
-                      ),
-                    ),
-                  );
-                },
-              ),
-            ),
-          ],
+            );
+          },
         ),
       ),
       // Outside the body so that a SnackBar sits above the tools, not on them.
-      bottomNavigationBar: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(8, 4, 8, 8),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              SizedBox(
-                width: double.infinity,
-                child: SegmentedButton<WorkTool>(
-                  showSelectedIcon: false,
-                  segments: [
-                    ButtonSegment(
-                      value: WorkTool.mark,
-                      icon: const Icon(Icons.check_box_outlined),
-                      label: Text(context.t('Mark', '표시')),
-                    ),
-                    ButtonSegment(
-                      value: WorkTool.move,
-                      icon: const Icon(Icons.pan_tool_outlined),
-                      label: Text(context.t('Move', '이동')),
-                    ),
-                    ButtonSegment(
-                      value: WorkTool.pin,
-                      icon: const Icon(Icons.push_pin_outlined),
-                      label: Text(context.t('Pin', '여기까지')),
-                    ),
-                  ],
-                  selected: {_tool},
-                  onSelectionChanged: (s) => setState(() => _tool = s.single),
-                ),
-              ),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      bottomNavigationBar: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ConstrainedBox(
+            // Large text scrolls here instead of squeezing the chart away.
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.sizeOf(context).height * 0.32,
+            ),
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(SlGap.m, SlGap.xs, SlGap.m, 0),
+              child: Column(
                 children: [
-                  IconButton(
-                    tooltip: context.t('Undo', '실행 취소'),
-                    icon: const Icon(Icons.undo),
-                    onPressed: _history.undoCount == 0
-                        ? null
-                        : () => _undo(project),
+                  HeroNumber(
+                    tally.percent.toStringAsFixed(1),
+                    unit: '%',
+                    caption: '${tally.done}/${tally.total}',
                   ),
-                  IconButton(
-                    tooltip: context.t('Redo', '다시 실행'),
-                    icon: const Icon(Icons.redo),
-                    onPressed: _history.redoCount == 0
-                        ? null
-                        : () => _undo(project, redo: true),
+                  const SizedBox(height: SlGap.xs),
+                  LinearProgressIndicator(value: tally.percent / 100),
+                  const SizedBox(height: SlGap.xs),
+                  Wrap(
+                    alignment: WrapAlignment.center,
+                    spacing: SlGap.s,
+                    children: [
+                      for (final (tool, label) in [
+                        (WorkTool.mark, context.t('Mark', '표시')),
+                        (WorkTool.move, context.t('Move', '이동')),
+                        (WorkTool.pin, context.t('Pin', '여기까지')),
+                      ])
+                        ChoiceChip(
+                          label: Text(label),
+                          showCheckmark: false,
+                          selected: _tool == tool,
+                          onSelected: (_) => setState(() => _tool = tool),
+                        ),
+                    ],
                   ),
-                  IconButton(
-                    tooltip: context.t('Zoom out', '축소'),
-                    icon: const Icon(Icons.zoom_out),
-                    onPressed: () => _zoom(1 / 1.5),
-                  ),
-                  IconButton(
-                    tooltip: context.t('Zoom in', '확대'),
-                    icon: const Icon(Icons.zoom_in),
-                    onPressed: () => _zoom(1.5),
-                  ),
-                  IconButton(
-                    tooltip: context.t('Fit to screen', '화면에 맞추기'),
-                    icon: const Icon(Icons.fit_screen_outlined),
-                    onPressed: () => setState(() => _fit(project)),
-                  ),
-                  IconButton(
-                    tooltip: context.t('Next stitch', '다음 칸으로'),
-                    icon: const Icon(Icons.my_location),
-                    onPressed: tally.isComplete ? null : () => _goNext(project),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                    children: [
+                      IconButton(
+                        tooltip: context.t('Undo', '실행 취소'),
+                        icon: const Icon(Icons.undo),
+                        onPressed: _history.undoCount == 0
+                            ? null
+                            : () => _undo(project),
+                      ),
+                      IconButton(
+                        tooltip: context.t('Redo', '다시 실행'),
+                        icon: const Icon(Icons.redo),
+                        onPressed: _history.redoCount == 0
+                            ? null
+                            : () => _undo(project, redo: true),
+                      ),
+                      IconButton(
+                        tooltip: context.t('Zoom out', '축소'),
+                        icon: const Icon(Icons.zoom_out),
+                        onPressed: () => _zoom(1 / 1.5),
+                      ),
+                      IconButton(
+                        tooltip: context.t('Zoom in', '확대'),
+                        icon: const Icon(Icons.zoom_in),
+                        onPressed: () => _zoom(1.5),
+                      ),
+                      IconButton(
+                        tooltip: context.t('Fit to screen', '화면에 맞추기'),
+                        icon: const Icon(Icons.fit_screen_outlined),
+                        onPressed: () => setState(() => _fit(project)),
+                      ),
+                    ],
                   ),
                 ],
               ),
-            ],
+            ),
           ),
-        ),
+          ActionDock(
+            action: ActionDot(
+              icon: Icons.my_location,
+              tooltip: context.t('Next stitch', '다음 칸으로'),
+              onPressed: tally.isComplete ? null : () => _goNext(project),
+            ),
+            title: context.t('Next stitch', '다음 칸'),
+            caption: guide == null
+                ? null
+                : context.t(
+                    'Row ${guide.row + 1}, column ${guide.column + 1}',
+                    '${guide.row + 1}행 ${guide.column + 1}열',
+                  ),
+            trailing: IconButton(
+              tooltip: context.t('Threads', '실 목록'),
+              icon: const Icon(Icons.palette_outlined),
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => ThreadsPage(id: widget.id),
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

@@ -9,6 +9,7 @@ import 'package:crossstitch_core/crossstitch_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sanglimsoft_design/sanglimsoft_design.dart';
 
 class MemoryStorage implements Storage {
   final files = <String, Uint8List>{};
@@ -90,7 +91,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byIcon(Icons.palette_outlined));
       await tester.pumpAndSettle();
-      await tester.tap(find.byType(FloatingActionButton));
+      await tester.tap(find.byType(ActionDot));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
     });
@@ -129,7 +130,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byIcon(Icons.palette_outlined));
     await tester.pumpAndSettle();
-    await tester.tap(find.byType(FloatingActionButton));
+    await tester.tap(find.byType(ActionDot));
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const Key('threadNumber')), 'A-1');
     await tester.tap(find.text('Save'));

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:sanglimsoft_design/sanglimsoft_design.dart';
 
 import '../../core/app_info.dart';
 import '../../core/tr.dart';
@@ -14,6 +15,8 @@ class HomePage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final projects = ref.watch(projectsProvider);
+    final list = projects.value ?? const [];
+    final latest = list.firstOrNull;
     return Scaffold(
       appBar: AppBar(
         title: Text(context.t(AppInfo.nameEn, AppInfo.nameKo)),
@@ -27,13 +30,23 @@ class HomePage extends ConsumerWidget {
           ),
         ],
       ),
-      floatingActionButton: projects.value?.isNotEmpty ?? false
-          ? FloatingActionButton.extended(
-              onPressed: () => importChart(context, ref),
-              icon: const Icon(Icons.add),
-              label: Text(context.t('Add chart', '도안 추가')),
-            )
-          : null,
+      bottomNavigationBar: ActionDock(
+        action: ActionDot(
+          icon: Icons.add,
+          tooltip: context.t('Add chart', '도안 추가'),
+          onPressed: () => importChart(context, ref),
+        ),
+        title: latest == null
+            ? context.t('Add chart', '도안 추가')
+            : context.t('Continue', '이어 하기'),
+        caption: latest == null
+            ? null
+            : '${latest.name} · '
+                  '${latest.progress.overall.percent.toStringAsFixed(1)}%',
+        onTap: latest == null
+            ? () => importChart(context, ref)
+            : () => openProject(context, latest.id),
+      ),
       body: projects.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (_, _) => Center(
@@ -43,10 +56,17 @@ class HomePage extends ConsumerWidget {
         ),
         data: (list) => list.isEmpty
             ? const _Empty()
-            : ListView.builder(
-                padding: const EdgeInsets.fromLTRB(12, 8, 12, 96),
+            : GridView.builder(
+                padding: const EdgeInsets.all(SlGap.m),
+                gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
+                  maxCrossAxisExtent: 220,
+                  mainAxisExtent:
+                      124 + MediaQuery.textScalerOf(context).scale(56),
+                  mainAxisSpacing: SlGap.s,
+                  crossAxisSpacing: SlGap.s,
+                ),
                 itemCount: list.length,
-                itemBuilder: (context, i) => _ProjectCard(list[i]),
+                itemBuilder: (context, i) => _ProjectTile(list[i]),
               ),
       ),
     );
@@ -59,15 +79,9 @@ class _Empty extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) => Center(
     child: SingleChildScrollView(
-      padding: const EdgeInsets.all(24),
+      padding: const EdgeInsets.all(SlGap.l),
       child: Column(
         children: [
-          Icon(
-            Icons.grid_on,
-            size: 64,
-            color: Theme.of(context).colorScheme.primary,
-          ),
-          const SizedBox(height: 16),
           Text(
             context.t(
               'Open a chart you own, line up the grid, and mark the '
@@ -76,12 +90,7 @@ class _Empty extends ConsumerWidget {
             ),
             textAlign: TextAlign.center,
           ),
-          const SizedBox(height: 24),
-          FilledButton.icon(
-            onPressed: () => importChart(context, ref),
-            icon: const Icon(Icons.add),
-            label: Text(context.t('Add chart', '도안 추가')),
-          ),
+          const SizedBox(height: SlGap.m),
           TextButton(
             onPressed: () => addSample(context, ref),
             child: Text(context.t('Try the sample chart', '예시 도안 열기')),
@@ -92,75 +101,97 @@ class _Empty extends ConsumerWidget {
   );
 }
 
-class _ProjectCard extends ConsumerWidget {
-  const _ProjectCard(this.project);
+/// A chart as a tile: its picture, how far it is and the menu.
+class _ProjectTile extends ConsumerWidget {
+  const _ProjectTile(this.project);
 
   final Project project;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
     final tally = project.progress.overall;
     final image = ref.watch(chartImageProvider(project.id)).value;
-    const fallback = Icon(Icons.grid_on);
-    return Card(
+    const fallback = Center(child: Icon(Icons.grid_on));
+    final soft = theme.textTheme.bodySmall?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
+    return Material(
+      color: theme.colorScheme.surfaceContainer,
+      borderRadius: slCorners,
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: () => openProject(context, project.id),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 12, 4, 12),
-          child: Row(
-            children: [
-              SizedBox.square(
-                dimension: 64,
-                child: image == null
-                    ? fallback
-                    : Image.memory(
-                        image,
-                        cacheWidth: 192,
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, _, _) => fallback,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  image == null
+                      ? fallback
+                      : Image.memory(
+                          image,
+                          cacheWidth: 440,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, _, _) => fallback,
+                        ),
+                  Positioned(
+                    top: SlGap.xs,
+                    right: SlGap.xs,
+                    child: Material(
+                      color: theme.colorScheme.surfaceContainer,
+                      shape: const CircleBorder(),
+                      child: PopupMenuButton<bool>(
+                        onSelected: (delete) => delete
+                            ? _confirmDelete(context, ref)
+                            : _rename(context, ref),
+                        itemBuilder: (context) => [
+                          PopupMenuItem(
+                            value: false,
+                            child: Text(context.t('Rename', '이름 바꾸기')),
+                          ),
+                          PopupMenuItem(
+                            value: true,
+                            child: Text(context.t('Delete', '삭제')),
+                          ),
+                        ],
                       ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      project.name,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.titleMedium,
                     ),
-                    const SizedBox(height: 8),
-                    LinearProgressIndicator(value: tally.percent / 100),
-                    const SizedBox(height: 4),
-                    Text(
-                      '${tally.percent.toStringAsFixed(1)}% · '
-                      '${tally.done}/${tally.total} · '
-                      '${formatDuration(project.log.totalDuration)}',
-                      style: Theme.of(context).textTheme.bodySmall,
-                    ),
-                  ],
-                ),
-              ),
-              PopupMenuButton<bool>(
-                onSelected: (delete) => delete
-                    ? _confirmDelete(context, ref)
-                    : _rename(context, ref),
-                itemBuilder: (context) => [
-                  PopupMenuItem(
-                    value: false,
-                    child: Text(context.t('Rename', '이름 바꾸기')),
-                  ),
-                  PopupMenuItem(
-                    value: true,
-                    child: Text(context.t('Delete', '삭제')),
                   ),
                 ],
               ),
-            ],
-          ),
+            ),
+            LinearProgressIndicator(value: tally.percent / 100),
+            Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    project.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.titleSmall,
+                  ),
+                  Text(
+                    '${tally.percent.toStringAsFixed(1)}% · '
+                    '${tally.done}/${tally.total}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: soft,
+                  ),
+                  Text(
+                    formatDuration(project.log.totalDuration),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: soft,
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
       ),
     );

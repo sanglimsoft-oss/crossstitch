@@ -252,7 +252,6 @@ class _CalibratePageState extends ConsumerState<CalibratePage> {
           ],
           decoration: InputDecoration(
             labelText: label,
-            border: const OutlineInputBorder(),
             errorText: _count(controller) == null ? '1–$maxChartSide' : null,
           ),
           onChanged: (_) => _countsChanged(),
@@ -315,7 +314,6 @@ class _CalibratePageState extends ConsumerState<CalibratePage> {
                             maxLength: 60,
                             decoration: InputDecoration(
                               labelText: context.t('Name', '이름'),
-                              border: const OutlineInputBorder(),
                             ),
                           ),
                         ],
@@ -382,9 +380,12 @@ class _CalibratePageState extends ConsumerState<CalibratePage> {
           size: const Size(side, side),
           magnificationScale: 2.5,
           focalPointOffset: corner - center,
-          decoration: const MagnifierDecoration(
+          decoration: MagnifierDecoration(
             shape: CircleBorder(
-              side: BorderSide(color: Color(0xFF546E7A), width: 2),
+              side: BorderSide(
+                color: Theme.of(context).colorScheme.outline,
+                width: 2,
+              ),
             ),
           ),
         ),

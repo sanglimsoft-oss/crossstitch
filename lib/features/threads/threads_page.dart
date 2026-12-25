@@ -2,6 +2,7 @@ import 'package:crossstitch_core/crossstitch_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:sanglimsoft_design/sanglimsoft_design.dart';
 
 import '../../core/tr.dart';
 import '../../data/providers.dart';
@@ -67,10 +68,18 @@ class _ThreadsPageState extends ConsumerState<ThreadsPage> {
     final shown = _missingOnly ? list.missing : list.threads;
     return Scaffold(
       appBar: AppBar(title: Text(context.t('Threads', '실 목록'))),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _edit(list),
-        icon: const Icon(Icons.add),
-        label: Text(context.t('Add thread', '실 추가')),
+      bottomNavigationBar: ActionDock(
+        action: ActionDot(
+          icon: Icons.add,
+          tooltip: context.t('Add thread', '실 추가'),
+          onPressed: () => _edit(list),
+        ),
+        title: context.t('Add thread', '실 추가'),
+        caption: context.t(
+          '${list.threads.length} threads',
+          '실 ${list.threads.length}개',
+        ),
+        onTap: () => _edit(list),
       ),
       body: Column(
         children: [
@@ -101,7 +110,7 @@ class _ThreadsPageState extends ConsumerState<ThreadsPage> {
                     ),
                   )
                 : ListView.builder(
-                    padding: const EdgeInsets.only(bottom: 96),
+                    padding: const EdgeInsets.only(bottom: SlGap.m),
                     itemCount: shown.length,
                     itemBuilder: (context, i) {
                       final thread = shown[i];
