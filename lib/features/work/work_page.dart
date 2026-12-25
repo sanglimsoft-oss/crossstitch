@@ -438,81 +438,83 @@ class _WorkPageState extends ConsumerState<WorkPage> {
                 },
               ),
             ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(8, 4, 8, 8),
-              child: Column(
-                children: [
-                  SizedBox(
-                    width: double.infinity,
-                    child: SegmentedButton<WorkTool>(
-                      showSelectedIcon: false,
-                      segments: [
-                        ButtonSegment(
-                          value: WorkTool.mark,
-                          icon: const Icon(Icons.check_box_outlined),
-                          label: Text(context.t('Mark', '표시')),
-                        ),
-                        ButtonSegment(
-                          value: WorkTool.move,
-                          icon: const Icon(Icons.pan_tool_outlined),
-                          label: Text(context.t('Move', '이동')),
-                        ),
-                        ButtonSegment(
-                          value: WorkTool.pin,
-                          icon: const Icon(Icons.push_pin_outlined),
-                          label: Text(context.t('Pin', '여기까지')),
-                        ),
-                      ],
-                      selected: {_tool},
-                      onSelectionChanged: (s) =>
-                          setState(() => _tool = s.single),
+          ],
+        ),
+      ),
+      // Outside the body so that a SnackBar sits above the tools, not on them.
+      bottomNavigationBar: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(8, 4, 8, 8),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SizedBox(
+                width: double.infinity,
+                child: SegmentedButton<WorkTool>(
+                  showSelectedIcon: false,
+                  segments: [
+                    ButtonSegment(
+                      value: WorkTool.mark,
+                      icon: const Icon(Icons.check_box_outlined),
+                      label: Text(context.t('Mark', '표시')),
                     ),
+                    ButtonSegment(
+                      value: WorkTool.move,
+                      icon: const Icon(Icons.pan_tool_outlined),
+                      label: Text(context.t('Move', '이동')),
+                    ),
+                    ButtonSegment(
+                      value: WorkTool.pin,
+                      icon: const Icon(Icons.push_pin_outlined),
+                      label: Text(context.t('Pin', '여기까지')),
+                    ),
+                  ],
+                  selected: {_tool},
+                  onSelectionChanged: (s) => setState(() => _tool = s.single),
+                ),
+              ),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  IconButton(
+                    tooltip: context.t('Undo', '실행 취소'),
+                    icon: const Icon(Icons.undo),
+                    onPressed: _history.undoCount == 0
+                        ? null
+                        : () => _undo(project),
                   ),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      IconButton(
-                        tooltip: context.t('Undo', '실행 취소'),
-                        icon: const Icon(Icons.undo),
-                        onPressed: _history.undoCount == 0
-                            ? null
-                            : () => _undo(project),
-                      ),
-                      IconButton(
-                        tooltip: context.t('Redo', '다시 실행'),
-                        icon: const Icon(Icons.redo),
-                        onPressed: _history.redoCount == 0
-                            ? null
-                            : () => _undo(project, redo: true),
-                      ),
-                      IconButton(
-                        tooltip: context.t('Zoom out', '축소'),
-                        icon: const Icon(Icons.zoom_out),
-                        onPressed: () => _zoom(1 / 1.5),
-                      ),
-                      IconButton(
-                        tooltip: context.t('Zoom in', '확대'),
-                        icon: const Icon(Icons.zoom_in),
-                        onPressed: () => _zoom(1.5),
-                      ),
-                      IconButton(
-                        tooltip: context.t('Fit to screen', '화면에 맞추기'),
-                        icon: const Icon(Icons.fit_screen_outlined),
-                        onPressed: () => setState(() => _fit(project)),
-                      ),
-                      IconButton(
-                        tooltip: context.t('Next stitch', '다음 칸으로'),
-                        icon: const Icon(Icons.my_location),
-                        onPressed: tally.isComplete
-                            ? null
-                            : () => _goNext(project),
-                      ),
-                    ],
+                  IconButton(
+                    tooltip: context.t('Redo', '다시 실행'),
+                    icon: const Icon(Icons.redo),
+                    onPressed: _history.redoCount == 0
+                        ? null
+                        : () => _undo(project, redo: true),
+                  ),
+                  IconButton(
+                    tooltip: context.t('Zoom out', '축소'),
+                    icon: const Icon(Icons.zoom_out),
+                    onPressed: () => _zoom(1 / 1.5),
+                  ),
+                  IconButton(
+                    tooltip: context.t('Zoom in', '확대'),
+                    icon: const Icon(Icons.zoom_in),
+                    onPressed: () => _zoom(1.5),
+                  ),
+                  IconButton(
+                    tooltip: context.t('Fit to screen', '화면에 맞추기'),
+                    icon: const Icon(Icons.fit_screen_outlined),
+                    onPressed: () => setState(() => _fit(project)),
+                  ),
+                  IconButton(
+                    tooltip: context.t('Next stitch', '다음 칸으로'),
+                    icon: const Icon(Icons.my_location),
+                    onPressed: tally.isComplete ? null : () => _goNext(project),
                   ),
                 ],
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
