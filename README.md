@@ -15,6 +15,7 @@ Open a cross stitch chart you own (PDF or image), line a grid up with it, and ma
 - Mark stitches by tapping or dragging, with undo and redo; pinch to zoom
 - Row and column guides, an "up to here" pin, jump to the next stitch
 - Progress, work time and a finish estimate from your own pace
+- A map of 10 by 10 sections shaded by progress; tap one to jump there
 - Thread list with number, name, screen color and an owned flag
 - Keeps the screen on while you stitch; everything is stored on the device
 - A small built-in sample chart; English and Korean

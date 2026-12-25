@@ -264,7 +264,17 @@ class _WorkPageState extends ConsumerState<WorkPage> {
 
   void _goNext(Project project) {
     final next = project.progress.nextCell();
-    if (next == null) return;
+    if (next != null) _jumpTo(project, next);
+  }
+
+  Future<void> _openStats() async {
+    final cell = await showStats(context, widget.id);
+    if (cell == null || !mounted || _view == null) return;
+    final project = ref.read(projectProvider(widget.id));
+    if (project != null) _jumpTo(project, cell);
+  }
+
+  void _jumpTo(Project project, CellPos next) {
     final center = project.calibration.cellCenter(next);
     final a = project.calibration.gridToImage(
       next.column.toDouble(),
@@ -327,7 +337,7 @@ class _WorkPageState extends ConsumerState<WorkPage> {
             icon: const Icon(Icons.bar_chart),
             onPressed: () async {
               await _saveSession();
-              if (context.mounted) showStats(context, widget.id);
+              if (context.mounted) await _openStats();
             },
           ),
           PopupMenuButton<String>(

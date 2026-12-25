@@ -4,9 +4,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/tr.dart';
 import '../../data/providers.dart';
+import 'block_map.dart';
 
-Future<void> showStats(BuildContext context, String id) =>
-    showModalBottomSheet<void>(
+/// Shows the numbers of a project. Completes with a stitch to go to when a
+/// section of the map was tapped.
+Future<CellPos?> showStats(BuildContext context, String id) =>
+    showModalBottomSheet<CellPos>(
       context: context,
       showDragHandle: true,
       isScrollControlled: true,
@@ -72,6 +75,24 @@ class _Stats extends ConsumerWidget {
               context.t('Finish at this pace', '이 속도라면 완성'),
               dates.formatMediumDate(estimate.date),
             ),
+          const Divider(height: 24),
+          Text(
+            context.t('Sections', '구역별 진행'),
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          Padding(
+            padding: const EdgeInsets.only(top: 4, bottom: 8),
+            child: Text(
+              context.t(
+                'Each square is 10 by 10 stitches. Tap one to go there.',
+                '한 칸은 10×10 구역입니다. 누르면 그곳으로 이동합니다.',
+              ),
+            ),
+          ),
+          BlockMap(
+            progress: project.progress,
+            onPick: (cell) => Navigator.of(context).pop(cell),
+          ),
           const Divider(height: 24),
           Text(
             context.t('Work log', '작업 기록'),
