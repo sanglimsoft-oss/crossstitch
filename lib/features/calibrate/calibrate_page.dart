@@ -73,11 +73,13 @@ class _CalibratePageState extends ConsumerState<CalibratePage> {
   }
 
   Future<void> _loadImage() async {
-    final bytes =
-        widget.image?.bytes ??
-        await ref.read(chartImageProvider(widget.project!.id).future);
-    if (bytes == null) return;
+    final picked = widget.image?.bytes;
+    final id = widget.project?.id;
     try {
+      final bytes =
+          picked ??
+          await (await ref.read(repositoryProvider.future)).image(id!);
+      if (bytes == null || !mounted) return;
       final image = await decodeImage(bytes);
       if (mounted) {
         setState(() => _image = image);
@@ -210,7 +212,7 @@ class _CalibratePageState extends ConsumerState<CalibratePage> {
             ],
           ),
         );
-        if (ok != true) return;
+        if (ok != true || !mounted) return;
       }
     }
     setState(() => _saving = true);
@@ -260,6 +262,11 @@ class _CalibratePageState extends ConsumerState<CalibratePage> {
   @override
   Widget build(BuildContext context) {
     final valid = _count(_columns) != null && _count(_rows) != null;
+    // Leaving while saving would make the pop after it close the wrong page.
+    return PopScope(canPop: !_saving, child: _page(context, valid));
+  }
+
+  Widget _page(BuildContext context, bool valid) {
     return Scaffold(
       appBar: AppBar(
         title: Text(context.t('Line up the grid', '격자 맞추기')),

@@ -82,7 +82,8 @@ class ProjectRepository {
       try {
         final project = await _load(id);
         if (project != null) projects.add(project);
-      } on FormatException {
+      } on Exception {
+        // Broken JSON or an unreadable file must not hide the other charts.
         continue;
       }
     }
@@ -93,14 +94,19 @@ class ProjectRepository {
     final meta = await _readJson('$id/project.json');
     final progress = await _readJson('$id/progress.json');
     if (meta is! Map<String, Object?> || progress == null) return null;
-    final threads = await _readJson('$id/threads.json');
-    final log = await _readJson('$id/log.json');
+    final threads = await _optional('$id/threads.json', ThreadList.fromJson);
+    final log = await _optional('$id/log.json', WorkLog.fromJson);
     final name = meta['name'], width = meta['width'], height = meta['height'];
     final updated = DateTime.tryParse('${meta['updatedAt']}');
-    if (name is! String || width is! int || height is! int || updated == null) {
+    if (name is! String ||
+        width is! int ||
+        height is! int ||
+        width <= 0 ||
+        height <= 0 ||
+        updated == null) {
       throw const FormatException('Invalid project');
     }
-    return Project(
+    final project = Project(
       id: id,
       name: name,
       imageWidth: width,
@@ -108,9 +114,21 @@ class ProjectRepository {
       updatedAt: updated,
       calibration: GridCalibration.fromJson(meta['calibration']),
       progress: ChartProgress.fromJson(progress),
-      threads: threads == null ? null : ThreadList.fromJson(threads),
-      log: log == null ? null : WorkLog.fromJson(log),
+      threads: threads,
+      log: log,
     );
+    // The app can be killed between writing a resized grid and its marks.
+    return project.recalibrate(project.calibration);
+  }
+
+  /// A damaged thread list or work log must not hide the chart's progress.
+  Future<T?> _optional<T>(String path, T Function(Object?) parse) async {
+    try {
+      final json = await _readJson(path);
+      return json == null ? null : parse(json);
+    } on Exception {
+      return null;
+    }
   }
 
   Future<void> create(Project project, Uint8List image) async {

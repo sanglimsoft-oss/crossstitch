@@ -67,7 +67,7 @@ class Projects extends AsyncNotifier<List<Project>> {
     required int height,
     required GridCalibration calibration,
   }) async {
-    final list = await future;
+    await future;
     final now = DateTime.now();
     final project = Project(
       id: 'p${now.microsecondsSinceEpoch}',
@@ -79,7 +79,8 @@ class Projects extends AsyncNotifier<List<Project>> {
       updatedAt: now,
     );
     await _repository.create(project, image);
-    state = AsyncData([project, ...list]);
+    // Read again: the list may have changed while the image was written.
+    state = AsyncData([project, ...?state.value]);
     return project;
   }
 

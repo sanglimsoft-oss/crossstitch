@@ -49,7 +49,7 @@ class _ThreadsPageState extends ConsumerState<ThreadsPage> {
       context: context,
       builder: (_) => _ThreadDialog(list: list, thread: thread),
     );
-    if (result == null) return;
+    if (result == null || !mounted) return;
     _change((current) {
       if (thread == null || thread.number == result.number) {
         return current.put(result);

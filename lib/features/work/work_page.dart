@@ -87,9 +87,12 @@ class _WorkPageState extends ConsumerState<WorkPage> {
   }
 
   Future<void> _loadImage() async {
-    final bytes = await ref.read(chartImageProvider(widget.id).future);
-    if (bytes == null || !mounted) return;
+    final id = widget.id;
     try {
+      final repository = await ref.read(repositoryProvider.future);
+      final bytes = await repository.image(id);
+      if (!mounted) return;
+      if (bytes == null) return _imageFailed();
       final image = await decodeImage(bytes);
       if (mounted) {
         setState(() => _image = image);
@@ -98,8 +101,17 @@ class _WorkPageState extends ConsumerState<WorkPage> {
       }
     } on Exception catch (error) {
       debugPrint('Chart image did not decode: $error');
+      if (mounted) _imageFailed();
     }
   }
+
+  void _imageFailed() => ScaffoldMessenger.of(context).showSnackBar(
+    SnackBar(
+      content: Text(
+        context.t('Could not open the chart image.', '도안 이미지를 열지 못했습니다.'),
+      ),
+    ),
+  );
 
   /// Keeps the running session in the log, so that it survives a killed app.
   Project _withSession(Project project) {
@@ -333,7 +345,7 @@ class _WorkPageState extends ConsumerState<WorkPage> {
                   setState(() => _showGuide = !_showGuide);
                 case 'awake':
                   await ref.read(keepAwakeProvider.notifier).set(!keepAwake);
-                  await _wakeLock(!keepAwake);
+                  if (mounted) await _wakeLock(!keepAwake);
                 case 'align':
                   await _realign(project);
               }

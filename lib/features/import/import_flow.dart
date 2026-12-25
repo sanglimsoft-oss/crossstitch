@@ -9,8 +9,12 @@ import '../work/work_page.dart';
 import 'pdf_page_picker.dart';
 import 'sample_chart.dart';
 
+// Reading a large file takes a while; a second tap must not start another.
+var _busy = false;
+
 /// Asks for a source, then picks a chart and moves on to grid alignment.
 Future<void> importChart(BuildContext context, WidgetRef ref) async {
+  if (_busy) return;
   final photos = await showModalBottomSheet<bool>(
     context: context,
     showDragHandle: true,
@@ -42,6 +46,8 @@ Future<void> importChart(BuildContext context, WidgetRef ref) async {
         'formats are not supported.',
     '파일을 열 수 없습니다. 암호가 걸린 PDF 와 일부 이미지 형식은 지원하지 않습니다.',
   );
+  if (_busy) return;
+  _busy = true;
   try {
     final file = await service.pick(photos: photos);
     if (file == null || !context.mounted) return;
@@ -66,6 +72,7 @@ Future<void> importChart(BuildContext context, WidgetRef ref) async {
       image = await service.loadImage(file.path);
     }
     if (!context.mounted) return;
+    _busy = false;
     final name = file.name.replaceFirst(RegExp(r'\.[^.]+$'), '');
     final id = await Navigator.of(context).push<String>(
       MaterialPageRoute(
@@ -77,23 +84,35 @@ Future<void> importChart(BuildContext context, WidgetRef ref) async {
     // Native decoders report failures with many different types.
     debugPrint('Import failed: $error');
     messenger.showSnackBar(SnackBar(content: Text(failed)));
+  } finally {
+    _busy = false;
   }
 }
 
 /// Adds the built-in example chart and opens it.
 Future<void> addSample(BuildContext context, WidgetRef ref) async {
+  if (_busy) return;
+  _busy = true;
   final name = context.t('Sample heart', '예시 하트');
-  final image = await drawSampleChart();
-  final project = await ref
-      .read(projectsProvider.notifier)
-      .create(
-        name: name,
-        image: image.bytes,
-        width: image.width,
-        height: image.height,
-        calibration: sampleCalibration(),
-      );
-  if (context.mounted) openProject(context, project.id);
+  final failed = context.t('Could not save.', '저장하지 못했습니다.');
+  final messenger = ScaffoldMessenger.of(context);
+  final projects = ref.read(projectsProvider.notifier);
+  try {
+    final image = await drawSampleChart();
+    final project = await projects.create(
+      name: name,
+      image: image.bytes,
+      width: image.width,
+      height: image.height,
+      calibration: sampleCalibration(),
+    );
+    if (context.mounted) openProject(context, project.id);
+  } on Exception catch (error) {
+    debugPrint('Sample failed: $error');
+    messenger.showSnackBar(SnackBar(content: Text(failed)));
+  } finally {
+    _busy = false;
+  }
 }
 
 void openProject(BuildContext context, String id) =>

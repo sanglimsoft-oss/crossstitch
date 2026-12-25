@@ -157,6 +157,31 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  test('damaged files do not hide progress or other charts', () async {
+    final storage = MemoryStorage();
+    final repository = ProjectRepository(storage);
+    await repository.create(_project(), Uint8List(0));
+    storage.files['p1/threads.json'] = Uint8List.fromList([123]);
+    storage.files['p1/log.json'] = Uint8List.fromList([0xff]);
+    storage.files['broken/project.json'] = Uint8List.fromList([123]);
+    final loaded = (await repository.loadAll()).single;
+    expect(loaded.id, 'p1');
+    expect(loaded.threads.threads, isEmpty);
+    expect(loaded.log.sessions, isEmpty);
+  });
+
+  test('marks saved for another grid size are fitted on load', () async {
+    final storage = MemoryStorage();
+    final repository = ProjectRepository(storage);
+    await repository.create(_project(side: 20), Uint8List(0));
+    final marks = storage.files['p1/progress.json']!;
+    await repository.create(_project(), Uint8List(0));
+    storage.files['p1/progress.json'] = marks;
+    final loaded = (await repository.loadAll()).single;
+    expect(loaded.progress.done.columns, 10);
+    expect(loaded.progress.done.rows, 10);
+  });
+
   test('a smaller grid keeps the marks that still fit', () {
     final base = _project();
     final marked = base.copyWith(
